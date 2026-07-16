@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>星巡りタロット — 3Dで学ぶ大アルカナ</title>
+<style>
+  :root{
+    --night:#0B0820;
+    --ink:#171040;
+    --gold:#E9C878;
+    --moon:#CFC8E8;
+    --violet:#5A4A96;
+    --rose:#C88;
+    --ok:#8FD6A8;
+    --ng:#E08A9B;
+    --serif:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho","YuMincho",serif;
+    --sans:"Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;overflow:hidden;background:var(--night);color:var(--moon);font-family:var(--sans);}
+  #scene{position:fixed;inset:0;display:block;touch-action:none;}
+
+  /* ---------- top bar ---------- */
+  #topbar{
+    position:fixed;top:0;left:0;right:0;z-index:10;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 18px;pointer-events:none;
+  }
+  #title{font-family:var(--serif);letter-spacing:.35em;font-size:15px;color:var(--gold);text-shadow:0 0 14px rgba(233,200,120,.35);}
+  #title small{display:block;letter-spacing:.18em;font-size:9px;color:var(--moon);opacity:.7;margin-top:3px;}
+  #tabs{display:flex;gap:6px;pointer-events:auto;}
+  .tab{
+    font-family:var(--serif);font-size:12px;letter-spacing:.14em;
+    padding:8px 14px;border-radius:999px;cursor:pointer;
+    color:var(--moon);background:rgba(23,16,64,.55);
+    border:1px solid rgba(233,200,120,.25);backdrop-filter:blur(6px);
+    transition:all .25s;
+  }
+  .tab:hover{border-color:rgba(233,200,120,.6);}
+  .tab.active{color:var(--night);background:var(--gold);border-color:var(--gold);font-weight:600;}
+  .tab:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
+
+  /* ---------- collection ---------- */
+  #collect{
+    font-family:var(--serif);font-size:12px;letter-spacing:.15em;color:var(--gold);
+    border:1px solid rgba(233,200,120,.4);border-radius:999px;padding:6px 14px;
+    background:rgba(23,16,64,.55);backdrop-filter:blur(6px);pointer-events:none;
+    white-space:nowrap;
+  }
+  #toast{
+    position:fixed;top:118px;left:50%;transform:translate(-50%,-10px);z-index:25;
+    font-family:var(--serif);font-size:12px;letter-spacing:.15em;color:var(--gold);
+    background:rgba(23,16,64,.92);border:1px solid rgba(233,200,120,.55);
+    border-radius:999px;padding:8px 18px;opacity:0;transition:all .35s;pointer-events:none;
+    text-shadow:0 0 10px rgba(233,200,120,.4);
+  }
+  #toast.show{opacity:1;transform:translate(-50%,0);}
+
+  /* ---------- ask (fortune setup) ---------- */
+  #ask{
+    position:fixed;inset:0;z-index:28;display:none;
+    align-items:center;justify-content:center;padding:20px;
+    background:rgba(11,8,32,.8);backdrop-filter:blur(8px);
+  }
+  #ask.show{display:flex;}
+  .askbox{
+    width:min(440px,94vw);
+    background:linear-gradient(180deg,rgba(23,16,64,.96),rgba(11,8,32,.98));
+    border:1px solid rgba(233,200,120,.4);border-radius:18px;
+    padding:24px 22px;box-shadow:0 20px 60px rgba(0,0,0,.6);
+  }
+  .asktitle{font-family:var(--serif);font-size:17px;letter-spacing:.22em;color:var(--gold);text-align:center;margin-bottom:16px;}
+  .asklabel{font-size:11px;letter-spacing:.2em;color:var(--moon);opacity:.7;margin:12px 0 6px;}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;}
+  .chip{
+    font-family:var(--serif);font-size:12px;letter-spacing:.1em;cursor:pointer;
+    color:var(--moon);background:rgba(90,74,150,.18);
+    border:1px solid rgba(207,200,232,.3);border-radius:999px;padding:7px 14px;
+    transition:all .2s;
+  }
+  .chip:hover{border-color:var(--gold);}
+  .chip.active{color:var(--night);background:var(--gold);border-color:var(--gold);font-weight:600;}
+  #ask-q{
+    width:100%;font-family:var(--sans);font-size:13px;color:var(--moon);
+    background:rgba(11,8,32,.6);border:1px solid rgba(207,200,232,.3);
+    border-radius:10px;padding:10px 12px;outline:none;
+  }
+  #ask-q:focus{border-color:var(--gold);}
+  #ask-q::placeholder{color:rgba(207,200,232,.35);}
+  #ask .go{display:flex;justify-content:center;margin-top:18px;}
+  #sp-ai p{font-size:12.5px;line-height:1.9;}
+  .ai-note{font-size:10px;opacity:.5;margin-top:6px;}
+  .fqrow{display:flex;gap:6px;margin-top:12px;}
+  .fqrow input{
+    flex:1;font-family:var(--sans);font-size:13px;color:var(--moon);
+    background:rgba(11,8,32,.6);border:1px solid rgba(207,200,232,.3);
+    border-radius:999px;padding:8px 14px;outline:none;min-width:0;
+  }
+  .fqrow input:focus{border-color:var(--gold);}
+  .fqrow input::placeholder{color:rgba(207,200,232,.35);}
+
+  /* ---------- journal ---------- */
+  #journal{
+    position:fixed;z-index:22;left:50%;bottom:0;transform:translate(-50%,120%);
+    width:min(620px,94vw);max-height:72vh;overflow-y:auto;
+    background:linear-gradient(180deg,rgba(23,16,64,.95),rgba(11,8,32,.97));
+    border:1px solid rgba(233,200,120,.35);border-bottom:none;
+    border-radius:18px 18px 0 0;padding:18px 20px 16px;
+    transition:transform .45s cubic-bezier(.2,.9,.25,1);
+    backdrop-filter:blur(10px);box-shadow:0 -10px 50px rgba(0,0,0,.5);
+  }
+  #journal.open{transform:translate(-50%,0);}
+  #journal .jhead{font-family:var(--serif);font-size:14px;letter-spacing:.25em;color:var(--gold);text-align:center;margin-bottom:12px;}
+  .jentry{
+    border:1px solid rgba(207,200,232,.2);border-radius:12px;
+    padding:12px 14px;margin-bottom:10px;background:rgba(90,74,150,.1);
+  }
+  .jentry .jdate{font-size:10px;letter-spacing:.15em;color:var(--moon);opacity:.55;}
+  .jentry .jtheme{font-family:var(--serif);font-size:14px;color:var(--gold);letter-spacing:.12em;margin:3px 0 2px;}
+  .jentry .jq{font-size:12px;opacity:.85;margin-bottom:4px;}
+  .jentry .jcards{font-size:12px;line-height:1.7;}
+  .jentry .jcards .rv{color:var(--rose);}
+  .jentry .jcards .upr{color:var(--ok);}
+  .jentry details{margin-top:6px;}
+  .jentry summary{font-size:11px;letter-spacing:.12em;color:var(--gold);cursor:pointer;opacity:.85;}
+  .jentry details p{font-size:12px;line-height:1.8;margin-top:6px;opacity:.9;white-space:pre-wrap;}
+  .jentry .jdel{float:right;font-size:11px;color:var(--moon);opacity:.5;cursor:pointer;border:none;background:none;font-family:var(--sans);}
+  .jentry .jdel:hover{opacity:1;color:var(--rose);}
+  #journal .jempty{text-align:center;font-size:12px;opacity:.6;line-height:1.9;padding:16px 0;}
+  #journal .jnote{font-size:10px;opacity:.45;text-align:center;margin-top:8px;}
+
+  /* ---------- hint line ---------- */
+  #hint{
+    position:fixed;top:72px;left:0;right:0;text-align:center;z-index:9;
+    font-size:12px;letter-spacing:.2em;color:var(--moon);opacity:.75;
+    pointer-events:none;transition:opacity .4s;
+    text-shadow:0 1px 8px rgba(11,8,32,.9);
+    padding:0 16px;
+  }
+
+  /* ---------- card info panel ---------- */
+  #panel{
+    position:fixed;z-index:20;
+    left:50%;bottom:0;transform:translate(-50%,110%);
+    width:min(560px,94vw);
+    background:linear-gradient(180deg,rgba(23,16,64,.94),rgba(11,8,32,.96));
+    border:1px solid rgba(233,200,120,.35);border-bottom:none;
+    border-radius:18px 18px 0 0;
+    padding:20px 22px 18px;
+    transition:transform .45s cubic-bezier(.2,.9,.25,1);
+    backdrop-filter:blur(10px);
+    box-shadow:0 -10px 50px rgba(0,0,0,.5);
+  }
+  #panel.open{transform:translate(-50%,0);}
+  #panel .num{font-family:var(--serif);font-size:11px;letter-spacing:.4em;color:var(--gold);opacity:.9;}
+  #panel h2{font-family:var(--serif);font-size:22px;letter-spacing:.2em;color:#fff;margin:4px 0 2px;}
+  #panel .en{font-size:11px;letter-spacing:.3em;color:var(--moon);opacity:.6;text-transform:uppercase;}
+  #panel .keys{margin:10px 0 12px;display:flex;gap:6px;flex-wrap:wrap;}
+  #panel .keys span{font-size:11px;letter-spacing:.1em;color:var(--gold);border:1px solid rgba(233,200,120,.4);border-radius:999px;padding:3px 10px;}
+  .meaning{display:grid;grid-template-columns:3.4em 1fr;gap:6px 10px;font-size:13px;line-height:1.7;}
+  .meaning b{font-family:var(--serif);color:var(--gold);font-weight:600;letter-spacing:.1em;}
+  .meaning b.rev{color:var(--rose);}
+  #panel .nav{display:flex;justify-content:space-between;align-items:center;margin-top:14px;}
+  .btn{
+    font-family:var(--serif);font-size:12px;letter-spacing:.14em;cursor:pointer;
+    color:var(--moon);background:transparent;border:1px solid rgba(207,200,232,.35);
+    border-radius:999px;padding:8px 16px;transition:all .2s;
+  }
+  .btn:hover{border-color:var(--gold);color:var(--gold);}
+  .btn.gold{background:var(--gold);color:var(--night);border-color:var(--gold);font-weight:600;}
+  .btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
+
+  /* ---------- quiz ---------- */
+  #quiz{
+    position:fixed;z-index:20;left:50%;bottom:0;transform:translate(-50%,120%);
+    width:min(560px,94vw);
+    background:linear-gradient(180deg,rgba(23,16,64,.94),rgba(11,8,32,.96));
+    border:1px solid rgba(233,200,120,.35);border-bottom:none;
+    border-radius:18px 18px 0 0;padding:18px 20px 16px;
+    transition:transform .45s cubic-bezier(.2,.9,.25,1);
+    backdrop-filter:blur(10px);box-shadow:0 -10px 50px rgba(0,0,0,.5);
+  }
+  #quiz.open{transform:translate(-50%,0);}
+  #quiz .qhead{display:flex;justify-content:space-between;font-family:var(--serif);font-size:12px;letter-spacing:.2em;color:var(--gold);margin-bottom:10px;}
+  #quiz .qtext{font-size:14px;line-height:1.6;margin-bottom:12px;}
+  .choices{display:grid;gap:8px;}
+  .choice{
+    text-align:left;font-size:13px;line-height:1.5;cursor:pointer;
+    color:var(--moon);background:rgba(90,74,150,.18);
+    border:1px solid rgba(207,200,232,.25);border-radius:12px;padding:10px 14px;
+    transition:all .2s;font-family:var(--sans);
+  }
+  .choice:hover{border-color:var(--gold);background:rgba(233,200,120,.08);}
+  .choice.correct{border-color:var(--ok);background:rgba(143,214,168,.15);color:var(--ok);}
+  .choice.wrong{border-color:var(--ng);background:rgba(224,138,155,.12);color:var(--ng);}
+  .choice:disabled{cursor:default;}
+  #quiz .fb{font-size:12px;line-height:1.7;margin-top:10px;min-height:1.5em;}
+  #quiz .fb b{color:var(--gold);font-family:var(--serif);}
+  #quiz .qnav{display:flex;justify-content:flex-end;margin-top:10px;}
+
+  /* ---------- spread ---------- */
+  #spreadinfo{
+    position:fixed;z-index:20;left:50%;bottom:0;transform:translate(-50%,120%);
+    width:min(600px,94vw);max-height:46vh;overflow-y:auto;
+    background:linear-gradient(180deg,rgba(23,16,64,.94),rgba(11,8,32,.96));
+    border:1px solid rgba(233,200,120,.35);border-bottom:none;
+    border-radius:18px 18px 0 0;padding:16px 20px 14px;
+    transition:transform .45s cubic-bezier(.2,.9,.25,1);
+    backdrop-filter:blur(10px);box-shadow:0 -10px 50px rgba(0,0,0,.5);
+  }
+  #spreadinfo.open{transform:translate(-50%,0);}
+  .sp-card{margin-bottom:10px;}
+  .sp-card .pos{font-family:var(--serif);font-size:11px;letter-spacing:.3em;color:var(--gold);}
+  .sp-card .nm{font-family:var(--serif);font-size:15px;color:#fff;letter-spacing:.12em;margin:2px 0;}
+  .sp-card .nm .ori{font-size:11px;color:var(--rose);margin-left:8px;}
+  .sp-card .nm .ori.up{color:var(--ok);}
+  .sp-card p{font-size:12px;line-height:1.7;opacity:.9;}
+  #spreadinfo .summary{border-top:1px solid rgba(233,200,120,.25);padding-top:10px;font-size:12px;line-height:1.8;}
+  #spreadinfo .summary b{color:var(--gold);font-family:var(--serif);}
+  #spreadinfo .qnav{display:flex;justify-content:flex-end;margin-top:8px;}
+
+  /* ---------- result ---------- */
+  #result{
+    position:fixed;inset:0;z-index:30;display:none;
+    align-items:center;justify-content:center;flex-direction:column;gap:14px;
+    background:rgba(11,8,32,.88);backdrop-filter:blur(8px);text-align:center;padding:20px;
+  }
+  #result.show{display:flex;}
+  #result .rk{font-family:var(--serif);font-size:26px;letter-spacing:.25em;color:var(--gold);text-shadow:0 0 20px rgba(233,200,120,.5);}
+  #result .sc{font-family:var(--serif);font-size:15px;letter-spacing:.2em;}
+  #result p{font-size:13px;line-height:1.8;max-width:420px;opacity:.85;}
+
+  @media (max-width:520px){
+    #topbar{flex-direction:column;gap:10px;align-items:flex-start;}
+    #tabs{width:100%;justify-content:space-between;}
+    .tab{flex:1;text-align:center;padding:8px 6px;}
+    #hint{top:106px;}
+    #panel h2{font-size:19px;}
+  }
+  @media (prefers-reduced-motion: reduce){
+    #panel,#quiz,#spreadinfo{transition:none;}
+  }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<div id="topbar">
+  <div id="title">星巡りタロット<small>HOSHIMEGURI TAROT — 大アルカナ22枚</small></div>
+  <div id="collect">図鑑 0 / 22</div>
+  <div id="tabs" role="tablist">
+    <button class="tab active" data-mode="learn" role="tab">学ぶ 図鑑</button>
+    <button class="tab" data-mode="quiz" role="tab">試す 修行</button>
+    <button class="tab" data-mode="spread" role="tab">占う 鑑定</button>
+    <button class="tab" data-mode="journal" role="tab">日誌</button>
+  </div>
+</div>
+
+<div id="hint">影のカードをタップしてめくると、図鑑に登録されます</div>
+<div id="toast"></div>
+
+<!-- learn panel -->
+<div id="panel" aria-live="polite">
+  <div class="num" id="p-num"></div>
+  <h2 id="p-name"></h2>
+  <div class="en" id="p-en"></div>
+  <div class="keys" id="p-keys"></div>
+  <div class="meaning">
+    <b>正位置</b><span id="p-up"></span>
+    <b class="rev">逆位置</b><span id="p-rev"></span>
+  </div>
+  <div class="nav">
+    <button class="btn" id="p-prev">← 前の札</button>
+    <button class="btn gold" id="p-close">輪へ戻す</button>
+    <button class="btn" id="p-next">次の札 →</button>
+  </div>
+</div>
+
+<!-- quiz panel -->
+<div id="quiz">
+  <div class="qhead"><span id="q-no">第一問</span><span id="q-score">正解 0</span></div>
+  <div class="qtext" id="q-text"></div>
+  <div class="choices" id="q-choices"></div>
+  <div class="fb" id="q-fb"></div>
+  <div class="qnav"><button class="btn gold" id="q-next" style="visibility:hidden">次の問題 →</button></div>
+</div>
+
+<!-- spread panel -->
+<div id="spreadinfo">
+  <div id="sp-list"></div>
+  <div class="summary" id="sp-summary" style="display:none"></div>
+  <div id="sp-ai"></div>
+  <div class="qnav" style="gap:8px;">
+    <button class="btn" id="sp-aibtn" style="display:none">詳しい鑑定を聞く ✦</button>
+    <button class="btn gold" id="sp-again" style="display:none">もう一度占う</button>
+  </div>
+</div>
+
+<!-- fortune setup -->
+<div id="ask">
+  <div class="askbox">
+    <div class="asktitle">星に何を尋ねますか？</div>
+    <div class="asklabel">占うテーマ</div>
+    <div class="chips" id="theme-chips">
+      <button class="chip active" data-t="総合運">総合運</button>
+      <button class="chip" data-t="恋愛">恋愛</button>
+      <button class="chip" data-t="仕事">仕事</button>
+      <button class="chip" data-t="金運">金運</button>
+      <button class="chip" data-t="人間関係">人間関係</button>
+    </div>
+    <div class="asklabel">質問（任意・具体的なほど鑑定が深まります）</div>
+    <input id="ask-q" type="text" maxlength="80" placeholder="例：いまの仕事を続けるべき？">
+    <div class="asklabel">引き方</div>
+    <div class="chips">
+      <button class="chip spreadpick active" data-n="3">三枚引き（過去・現在・未来）</button>
+      <button class="chip spreadpick" data-n="1">一枚引き（今日の運勢）</button>
+    </div>
+    <div class="go"><button class="btn gold" id="ask-go">占いを始める ☽</button></div>
+  </div>
+</div>
+
+<!-- fortune journal -->
+<div id="journal">
+  <div class="jhead">✦ 占い日誌 ✦</div>
+  <div id="j-list"></div>
+  <div class="jnote" id="j-note"></div>
+</div>
+
+<!-- quiz result -->
+<div id="result">
+  <div class="rk" id="r-rank"></div>
+  <div class="sc" id="r-score"></div>
+  <p id="r-msg"></p>
+  <div style="display:flex;gap:10px;">
+    <button class="btn gold" id="r-retry">もう一度修行する</button>
+    <button class="btn" id="r-learn">図鑑で復習する</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ================= card data ================= */
+const CARDS=[
+ {n:0, name:"愚者", en:"THE FOOL", sym:"♅", keys:["自由","冒険","純粋"], up:"新しい旅立ちの時。恐れず、身軽に一歩を踏み出しましょう。", rev:"無計画や軽率さへの警告。足元を確かめて。"},
+ {n:1, name:"魔術師", en:"THE MAGICIAN", sym:"☿", keys:["創造","意志","才能"], up:"意志の力で物事を形にできる時。始まりに最良の札。", rev:"準備不足や才能の空回り。道具を揃え直して。"},
+ {n:2, name:"女教皇", en:"THE HIGH PRIESTESS", sym:"☽", keys:["直感","知性","神秘"], up:"静かな直感がすでに正しい答えを知っています。", rev:"神経質になりすぎ。感情を抑え込まないで。"},
+ {n:3, name:"女帝", en:"THE EMPRESS", sym:"♀", keys:["豊かさ","愛情","実り"], up:"努力が実を結び、豊かさと愛情に包まれる時。", rev:"過保護や怠惰、浪費のサイン。与えすぎに注意。"},
+ {n:4, name:"皇帝", en:"THE EMPEROR", sym:"♈", keys:["権威","安定","責任"], up:"リーダーシップを発揮し、確かな基盤を築く時。", rev:"頑固さや支配的な態度が孤立を招くかも。"},
+ {n:5, name:"教皇", en:"THE HIEROPHANT", sym:"♉", keys:["伝統","助言","信頼"], up:"目上の人や伝統の知恵が良い導きとなります。", rev:"形式へのこだわりすぎ。押しつけに注意。"},
+ {n:6, name:"恋人", en:"THE LOVERS", sym:"♊", keys:["愛","選択","調和"], up:"心が通い合う喜び。直感に従った選択が吉。", rev:"迷いや誘惑、二心。決めきれない状態。"},
+ {n:7, name:"戦車", en:"THE CHARIOT", sym:"♋", keys:["前進","勝利","行動力"], up:"勢いに乗って突き進めば勝利をつかめます。", rev:"暴走や空回り。手綱を握り直して。"},
+ {n:8, name:"力", en:"STRENGTH", sym:"♌", keys:["勇気","忍耐","内なる強さ"], up:"柔らかく粘り強い意志が、困難を手なずけます。", rev:"自信の喪失、または力任せなやり方。"},
+ {n:9, name:"隠者", en:"THE HERMIT", sym:"♍", keys:["探求","内省","叡智"], up:"一人で静かに考える時間が、答えを照らします。", rev:"孤立や閉鎖的な思考に陥っているかも。"},
+ {n:10,name:"運命の輪", en:"WHEEL OF FORTUNE", sym:"♃", keys:["転機","幸運","流れ"], up:"運命の歯車が好転し始める、大きな転機。", rev:"タイミングのずれ。流れが戻るのを待って。"},
+ {n:11,name:"正義", en:"JUSTICE", sym:"♎", keys:["公平","均衡","誠実"], up:"誠実な行いが正当に報われます。筋を通して。", rev:"不公平な扱い、または偏った判断に注意。"},
+ {n:12,name:"吊るされた男", en:"THE HANGED MAN", sym:"♆", keys:["忍耐","献身","視点転換"], up:"今の停滞は成長のための時間。視点を変えて。", rev:"報われない徒労。犠牲の払いどころを再考。"},
+ {n:13,name:"死神", en:"DEATH", sym:"♏", keys:["終焉","再生","変容"], up:"ひとつの終わりは、新しい始まりの合図です。", rev:"過去への執着が再出発を妨げています。"},
+ {n:14,name:"節制", en:"TEMPERANCE", sym:"♐", keys:["調和","節度","循環"], up:"バランスの取れた交流や習慣が実りを生みます。", rev:"不摂生や浪費、リズムの乱れに注意。"},
+ {n:15,name:"悪魔", en:"THE DEVIL", sym:"♑", keys:["誘惑","欲望","束縛"], up:"甘い誘惑や悪習への警告。鎖は自分で外せます。", rev:"束縛からの解放、悪循環からの目覚め。"},
+ {n:16,name:"塔", en:"THE TOWER", sym:"♂", keys:["崩壊","衝撃","刷新"], up:"突然の出来事が古い価値観を揺さぶります。", rev:"崩壊は回避、ただし緊張は続く。備えを。"},
+ {n:17,name:"星", en:"THE STAR", sym:"♒", keys:["希望","理想","ひらめき"], up:"希望の光が未来を照らします。理想を掲げて。", rev:"理想が高すぎて失望気味。現実と橋を架けて。"},
+ {n:18,name:"月", en:"THE MOON", sym:"♓", keys:["不安","幻想","潜在意識"], up:"先が霞んで見えない時。焦らず様子を見て。", rev:"不安の霧が晴れ、真実が見えてきます。"},
+ {n:19,name:"太陽", en:"THE SUN", sym:"☉", keys:["成功","生命力","祝福"], up:"明るい成功と、素直な喜びに恵まれる時。", rev:"自信過剰、または喜びの延期。腐らずに。"},
+ {n:20,name:"審判", en:"JUDGEMENT", sym:"♇", keys:["復活","決断","目覚め"], up:"過去の努力が報われ、再起のラッパが鳴ります。", rev:"後悔に囚われて決断が遅れています。"},
+ {n:21,name:"世界", en:"THE WORLD", sym:"♄", keys:["完成","達成","統合"], up:"物事がひとつの完成を迎えます。祝福の時。", rev:"あと一歩で未完成。詰めを大切に。"}
+];
+const ROMAN=["0","I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII","XIII","XIV","XV","XVI","XVII","XVIII","XIX","XX","XXI"];
+
+/* ================= textures ================= */
+const CW=512, CH=832;
+function roundRect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function baseCanvas(){const c=document.createElement("canvas");c.width=CW;c.height=CH;const x=c.getContext("2d");
+  const g=x.createLinearGradient(0,0,0,CH);g.addColorStop(0,"#1B1348");g.addColorStop(.55,"#120C36");g.addColorStop(1,"#0B0820");
+  x.fillStyle=g;x.fillRect(0,0,CW,CH);
+  x.strokeStyle="#E9C878";x.lineWidth=10;roundRect(x,14,14,CW-28,CH-28,26);x.stroke();
+  x.lineWidth=2;roundRect(x,34,34,CW-68,CH-68,18);x.stroke();
+  return{c,x};}
+function frontTexture(card){
+  const{c,x}=baseCanvas();
+  // corner stars
+  x.fillStyle="rgba(233,200,120,.85)";x.font="34px serif";x.textAlign="center";x.textBaseline="middle";
+  [[64,66],[CW-64,66],[64,CH-66],[CW-64,CH-66]].forEach(p=>x.fillText("✦",p[0],p[1]));
+  // roman numeral
+  x.fillStyle="#E9C878";x.font="600 52px 'Shippori Mincho','Hiragino Mincho ProN',serif";
+  x.fillText(ROMAN[card.n],CW/2,108);
+  // halo
+  const rg=x.createRadialGradient(CW/2,CH/2-30,10,CW/2,CH/2-30,220);
+  rg.addColorStop(0,"rgba(233,200,120,.28)");rg.addColorStop(1,"rgba(233,200,120,0)");
+  x.fillStyle=rg;x.beginPath();x.arc(CW/2,CH/2-30,220,0,Math.PI*2);x.fill();
+  x.strokeStyle="rgba(233,200,120,.5)";x.lineWidth=3;
+  x.beginPath();x.arc(CW/2,CH/2-30,170,0,Math.PI*2);x.stroke();
+  x.setLineDash([2,10]);x.beginPath();x.arc(CW/2,CH/2-30,196,0,Math.PI*2);x.stroke();x.setLineDash([]);
+  // symbol
+  x.fillStyle="#F3E3B2";x.font="220px 'Hiragino Mincho ProN','Yu Mincho',serif";
+  x.shadowColor="rgba(233,200,120,.7)";x.shadowBlur=40;
+  x.fillText(card.sym,CW/2,CH/2-24);
+  x.shadowBlur=0;
+  // name
+  x.fillStyle="#FFFFFF";x.font="600 64px 'Shippori Mincho','Hiragino Mincho ProN',serif";
+  x.fillText(card.name,CW/2,CH-176);
+  x.fillStyle="rgba(207,200,232,.75)";x.font="26px serif";
+  x.fillText(card.en,CW/2,CH-112);
+  const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t;
+}
+function backTexture(){
+  const{c,x}=baseCanvas();
+  x.strokeStyle="rgba(233,200,120,.55)";x.lineWidth=2;
+  for(let r=40;r<=200;r+=40){x.beginPath();x.arc(CW/2,CH/2,r,0,Math.PI*2);x.stroke();}
+  // scattered stars
+  x.fillStyle="rgba(233,200,120,.9)";
+  for(let i=0;i<70;i++){const px=60+Math.random()*(CW-120),py=60+Math.random()*(CH-120);
+    const s=Math.random()*2.4+.6;x.beginPath();x.arc(px,py,s,0,Math.PI*2);x.fill();}
+  x.textAlign="center";x.textBaseline="middle";
+  x.font="150px 'Hiragino Mincho ProN',serif";x.fillStyle="#F3E3B2";
+  x.shadowColor="rgba(233,200,120,.8)";x.shadowBlur=35;
+  x.fillText("☽",CW/2,CH/2);
+  x.shadowBlur=0;
+  x.font="30px 'Shippori Mincho',serif";x.fillStyle="rgba(233,200,120,.8)";
+  x.fillText("HOSHIMEGURI",CW/2,CH-84);
+  const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t;
+}
+
+/* ================= three setup ================= */
+const canvas=document.getElementById("scene");
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x0B0820);
+scene.fog=new THREE.Fog(0x0B0820,14,30);
+const camera=new THREE.PerspectiveCamera(46,1,0.1,100);
+camera.position.set(0,0.9,11.5);
+camera.lookAt(0,0,0);
+
+function resize(){
+  const w=innerWidth,h=innerHeight;
+  renderer.setSize(w,h,false);
+  camera.aspect=w/h;camera.updateProjectionMatrix();
+}
+addEventListener("resize",resize);resize();
+
+/* starfield */
+(function(){
+  const g=new THREE.BufferGeometry(),N=900,pos=new Float32Array(N*3);
+  for(let i=0;i<N;i++){
+    const r=16+Math.random()*14,th=Math.random()*Math.PI*2,ph=Math.acos(Math.random()*2-1);
+    pos[i*3]=r*Math.sin(ph)*Math.cos(th);pos[i*3+1]=r*Math.cos(ph)*0.6;pos[i*3+2]=r*Math.sin(ph)*Math.sin(th);
+  }
+  g.setAttribute("position",new THREE.BufferAttribute(pos,3));
+  const m=new THREE.PointsMaterial({color:0xCFC8E8,size:.07,transparent:true,opacity:.8});
+  scene.add(new THREE.Points(g,m));
+})();
+/* faint gold dust nearer */
+(function(){
+  const g=new THREE.BufferGeometry(),N=200,pos=new Float32Array(N*3);
+  for(let i=0;i<N;i++){pos[i*3]=(Math.random()-.5)*20;pos[i*3+1]=(Math.random()-.5)*10;pos[i*3+2]=(Math.random()-.5)*20;}
+  g.setAttribute("position",new THREE.BufferAttribute(pos,3));
+  scene.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xE9C878,size:.05,transparent:true,opacity:.55})));
+})();
+
+/* ================= card meshes ================= */
+const CARD_W=1.5,CARD_H=CARD_W*CH/CW;
+const geo=new THREE.PlaneGeometry(CARD_W,CARD_H);
+const backTex=backTexture();
+const frontTexes=CARDS.map(frontTexture);
+function silhouetteTexture(){
+  const{c,x}=baseCanvas();
+  x.textAlign="center";x.textBaseline="middle";
+  x.fillStyle="rgba(207,200,232,.25)";x.font="34px serif";
+  [[64,66],[CW-64,66],[64,CH-66],[CW-64,CH-66]].forEach(p=>x.fillText("✦",p[0],p[1]));
+  x.strokeStyle="rgba(90,74,150,.6)";x.lineWidth=3;
+  x.beginPath();x.arc(CW/2,CH/2-30,170,0,Math.PI*2);x.stroke();
+  x.fillStyle="rgba(90,74,150,.9)";x.font="240px 'Hiragino Mincho ProN',serif";
+  x.shadowColor="rgba(90,74,150,.8)";x.shadowBlur=30;
+  x.fillText("？",CW/2,CH/2-24);
+  x.shadowBlur=0;
+  x.fillStyle="rgba(207,200,232,.5)";x.font="600 60px 'Shippori Mincho','Hiragino Mincho ProN',serif";
+  x.fillText("？？？",CW/2,CH-176);
+  x.font="24px serif";x.fillStyle="rgba(207,200,232,.35)";
+  x.fillText("UNKNOWN ARCANA",CW/2,CH-112);
+  const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t;
+}
+const silTex=silhouetteTexture();
+const collected=new Set();
+
+function makeCard(i,revealed=true){
+  const grp=new THREE.Group();
+  const front=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:revealed?frontTexes[i]:silTex}));
+  const back=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:backTex}));
+  back.rotation.y=Math.PI;
+  grp.add(front,back);
+  grp.userData.index=i;
+  grp.userData.frontMat=front.material;
+  return grp;
+}
+
+/* ring of 22 cards (learn mode) */
+const ring=new THREE.Group();
+const RING_R=6.2;
+const ringCards=[];
+for(let i=0;i<CARDS.length;i++){
+  const c=makeCard(i,false); // silhouette until registered
+  const a=i/CARDS.length*Math.PI*2;
+  c.position.set(Math.sin(a)*RING_R,Math.sin(i*1.7)*0.25,Math.cos(a)*RING_R);
+  c.rotation.y=a; // front faces outward
+  ring.add(c);ringCards.push(c);
+}
+scene.add(ring);
+
+/* ---------- collection logic ---------- */
+function register(i){
+  if(collected.has(i))return;
+  collected.add(i);
+  const m=ringCards[i].userData.frontMat;
+  m.map=frontTexes[i];m.needsUpdate=true;
+  document.getElementById("collect").textContent="図鑑 "+collected.size+" / 22";
+  showToast("✦ 「"+CARDS[i].name+"」を図鑑に登録しました");
+  saveCollected();
+  if(collected.size===CARDS.length)setTimeout(showComplete,1100);
+}
+
+/* ---------- persistent save (collection + journal) ---------- */
+const SKEY_COL="hoshimeguri-tarot-collected";
+const SKEY_JN="hoshimeguri-tarot-journal";
+let journal=[],currentEntry=null,storageOk=!!window.storage,storageFails=0,storageWarned=false;
+async function storageSet(key,val){
+  if(!storageOk)return false;
+  for(let attempt=0;attempt<2;attempt++){
+    try{
+      const r=await window.storage.set(key,val,false);
+      if(r){storageFails=0;return true;}
+    }catch(e){/* retry below */}
+    await new Promise(r=>setTimeout(r,900));
+  }
+  storageFails++;
+  if(storageFails>=2&&!storageWarned){
+    storageWarned=true;storageOk=false;
+    showToast("※保存サーバーに接続できないため、今回の記録はこのページ内のみ有効です");
+  }
+  return false;
+}
+function saveCollected(){storageSet(SKEY_COL,JSON.stringify([...collected]));}
+function saveJournal(){storageSet(SKEY_JN,JSON.stringify(journal));}
+async function loadSave(){
+  if(!storageOk)return;
+  try{
+    const r=await window.storage.get(SKEY_COL,false);
+    if(r&&r.value){
+      JSON.parse(r.value).forEach(i=>{
+        if(i>=0&&i<CARDS.length&&!collected.has(i)){
+          collected.add(i);
+          const m=ringCards[i].userData.frontMat;
+          m.map=frontTexes[i];m.needsUpdate=true;
+        }
+      });
+      document.getElementById("collect").textContent="図鑑 "+collected.size+" / 22";
+      if(collected.size>0)showToast("✦ 前回の図鑑（"+collected.size+"枚）を読み込みました");
+    }
+  }catch(e){/* first visit: key doesn't exist yet */}
+  try{
+    const r=await window.storage.get(SKEY_JN,false);
+    if(r&&r.value)journal=JSON.parse(r.value)||[];
+  }catch(e){/* first visit */}
+}
+function addJournalEntry(){
+  currentEntry={
+    ts:Date.now(),theme:spreadTheme,q:spreadQuestion,n:spreadCount,
+    cards:spreadCards.slice().sort((a,b)=>a.slot-b.slot).map(c=>({i:c.idx,r:c.reversed?1:0,p:currentSlots[c.slot].label})),
+    reading:""
+  };
+  journal.unshift(currentEntry);
+  if(journal.length>30)journal.length=30; // keep the latest 30 readings
+  saveJournal();
+}
+function renderJournal(){
+  const list=document.getElementById("j-list");
+  const note=document.getElementById("j-note");
+  note.textContent=storageOk?"直近30件まで自動保存されます":"※この環境では保存機能が使えないため、日誌はページを開いている間のみ記録されます";
+  if(!journal.length){
+    list.innerHTML=`<div class="jempty">まだ記録がありません。<br>「占う 鑑定」でカードを引くと、ここに自動で記録されます。</div>`;
+    return;
+  }
+  list.innerHTML=journal.map((en,idx)=>{
+    const d=new Date(en.ts).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});
+    const cards=en.cards.map(c=>`${c.p}：${CARDS[c.i].name}<span class="${c.r?"rv":"upr"}">（${c.r?"逆":"正"}）</span>`).join("　");
+    const reading=en.reading?`<details><summary>鑑定を読む</summary><p>${esc(en.reading)}</p></details>`:"";
+    return `<div class="jentry">
+      <button class="jdel" data-i="${idx}">削除</button>
+      <div class="jdate">${d}</div>
+      <div class="jtheme">${esc(en.theme)}${en.n===1?"（一枚引き）":"（三枚引き）"}</div>
+      ${en.q?`<div class="jq">Q. ${esc(en.q)}</div>`:""}
+      <div class="jcards">${cards}</div>
+      ${reading}
+    </div>`;
+  }).join("");
+  list.querySelectorAll(".jdel").forEach(b=>b.onclick=()=>{
+    journal.splice(+b.dataset.i,1);saveJournal();renderJournal();
+  });
+}
+let toastTimer=null;
+function showToast(t){
+  const el=document.getElementById("toast");
+  el.textContent=t;el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.classList.remove("show"),2400);
+}
+function showComplete(){
+  document.getElementById("r-rank").textContent="― 大アルカナ・コンプリート ―";
+  document.getElementById("r-score").textContent="22枚すべてを図鑑に登録しました";
+  document.getElementById("r-msg").textContent="おめでとうございます！すべての札の声を聞いた証です。三枚引きで自由に実践してみましょう。";
+  document.getElementById("result").classList.add("show");
+}
+
+/* stage card: used for focus / quiz / spread draws */
+function stageCard(i){
+  const c=makeCard(i);
+  scene.add(c);
+  return c;
+}
+
+/* ================= tiny tween engine ================= */
+const tweens=[];
+function tween(obj,to,dur,ease,onDone){
+  const from={};for(const k in to)from[k]=obj[k];
+  tweens.push({obj,from,to,dur,t:0,ease:ease||easeOut,onDone});
+}
+function easeOut(t){return 1-Math.pow(1-t,3);}
+function easeInOut(t){return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;}
+function stepTweens(dt){
+  for(let i=tweens.length-1;i>=0;i--){
+    const tw=tweens[i];tw.t=Math.min(1,tw.t+dt/tw.dur);
+    const e=tw.ease(tw.t);
+    for(const k in tw.to)tw.obj[k]=tw.from[k]+(tw.to[k]-tw.from[k])*e;
+    if(tw.t>=1){tweens.splice(i,1);tw.onDone&&tw.onDone();}
+  }
+}
+function moveTo(o,p,r,dur,onDone){
+  tween(o.position,{x:p.x,y:p.y,z:p.z},dur,easeInOut);
+  tween(o.rotation,{x:r.x,y:r.y,z:r.z},dur,easeInOut,onDone);
+}
+
+/* ================= interaction ================= */
+const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();
+let dragging=false,dragMoved=0,lastX=0,ringVel=0.0018,ringSpin=0.0018,focused=null,mode="learn",busy=false;
+let quizCard=null,spreadCards=[],deckPile=null;
+
+let startTX=0,startTY=0;
+canvas.addEventListener("pointerdown",e=>{dragging=true;dragMoved=0;lastX=e.clientX;startTX=e.clientX;startTY=e.clientY;});
+addEventListener("pointermove",e=>{
+  if(!dragging)return;
+  const dx=e.clientX-lastX;lastX=e.clientX;
+  dragMoved=Math.max(dragMoved,Math.hypot(e.clientX-startTX,e.clientY-startTY));
+  if(mode==="learn"&&!focused)ring.rotation.y+=dx*0.005;
+});
+addEventListener("pointerup",e=>{
+  if(!dragging)return;dragging=false;
+  if(dragMoved<18)handleTap(e); // net movement under 18px = tap, regardless of finger wobble
+});
+
+function pick(e,objects){
+  ptr.x=(e.clientX/innerWidth)*2-1;ptr.y=-(e.clientY/innerHeight)*2+1;
+  ray.setFromCamera(ptr,camera);
+  const hits=ray.intersectObjects(objects,true);
+  return hits.length?hits[0].object.parent:null;
+}
+/* forgiving pick: exact raycast first, then nearest card whose screen area (+margin) contains the tap */
+const _pv=new THREE.Vector3();
+function pickSmart(e,groups,pad=0.45){
+  const exact=pick(e,groups);
+  if(exact)return exact;
+  let best=null,bestD=1e9;
+  for(const grp of groups){
+    if(!grp.visible)continue;
+    grp.getWorldPosition(_pv);
+    const dCam=_pv.distanceTo(camera.position);
+    _pv.project(camera);
+    if(_pv.z>1)continue;
+    const sx=(_pv.x+1)/2*innerWidth, sy=(-_pv.y+1)/2*innerHeight;
+    const hhWorld=Math.tan(camera.fov*Math.PI/360)*dCam;
+    const pxPerUnit=innerHeight/(2*hhWorld);
+    const halfW=(CARD_W/2)*grp.scale.x*pxPerUnit*(1+pad)+16;
+    const halfH=(CARD_H/2)*grp.scale.y*pxPerUnit*(1+pad)+16;
+    const dx=Math.abs(e.clientX-sx), dy=Math.abs(e.clientY-sy);
+    if(dx<halfW&&dy<halfH){
+      const d=Math.hypot(dx,dy)+dCam*3; // prefer nearer cards when areas overlap
+      if(d<bestD){bestD=d;best=grp;}
+    }
+  }
+  return best;
+}
+
+function handleTap(e){
+  if(mode==="learn"){
+    if(busy||focused)return;
+    const hit=pickSmart(e,ringCards);
+    if(hit)focusCard(hit.userData.index);
+  }else if(mode==="spread"){
+    spreadTap(e);
+  }
+}
+
+/* ================= learn mode ================= */
+const panel=document.getElementById("panel");
+function fillPanel(i){
+  const c=CARDS[i];
+  document.getElementById("p-num").textContent="大アルカナ "+ROMAN[c.n];
+  document.getElementById("p-name").textContent=c.name;
+  document.getElementById("p-en").textContent=c.en;
+  document.getElementById("p-keys").innerHTML=c.keys.map(k=>`<span>${k}</span>`).join("");
+  document.getElementById("p-up").textContent=c.up;
+  document.getElementById("p-rev").textContent=c.rev;
+}
+let focusObj=null,focusIdx=0;
+function focusCard(i){
+  busy=true;focusIdx=i;
+  ringSpin=0;
+  const src=ringCards[i];
+  src.visible=false;
+  const wp=new THREE.Vector3();src.getWorldPosition(wp);
+  focusObj=stageCard(i);
+  focusObj.position.copy(wp);
+  focusObj.rotation.y=ring.rotation.y+src.rotation.y+Math.PI; // show back first
+  const target=new THREE.Vector3(0,0.35,8.4);
+  moveTo(focusObj,target,{x:0,y:focusObj.rotation.y,z:0},0.55,()=>{
+    // flip to front
+    tween(focusObj.rotation,{y:0},0.6,easeInOut,()=>{busy=false;register(i);});
+    fillPanel(i);
+    panel.classList.add("open");
+    focused=true;
+    setHint("");
+  });
+}
+function unfocus(done){
+  if(!focusObj){done&&done();return;}
+  busy=true;panel.classList.remove("open");
+  const src=ringCards[focusIdx];
+  const wp=new THREE.Vector3();src.getWorldPosition(wp);
+  const ry=ring.rotation.y+src.rotation.y+Math.PI;
+  moveTo(focusObj,wp,{x:0,y:ry,z:0},0.5,()=>{
+    scene.remove(focusObj);focusObj=null;src.visible=true;
+    focused=false;busy=false;ringSpin=ringVel;
+    setHint("影のカードをタップしてめくると、図鑑に登録されます");
+    done&&done();
+  });
+}
+function jumpFocus(nextIdx){
+  if(busy)return;busy=true;
+  panel.classList.remove("open");
+  tween(focusObj.rotation,{y:Math.PI},0.35,easeInOut,()=>{
+    scene.remove(focusObj);ringCards[focusIdx].visible=true;
+    focusIdx=(nextIdx+CARDS.length)%CARDS.length;
+    ringCards[focusIdx].visible=false;
+    focusObj=stageCard(focusIdx);
+    focusObj.position.set(0,0.35,8.4);focusObj.rotation.y=Math.PI;
+    tween(focusObj.rotation,{y:0},0.45,easeInOut,()=>{busy=false;register(focusIdx);});
+    fillPanel(focusIdx);panel.classList.add("open");
+  });
+}
+document.getElementById("p-close").onclick=()=>{if(!busy)unfocus();};
+document.getElementById("p-prev").onclick=()=>jumpFocus(focusIdx-1);
+document.getElementById("p-next").onclick=()=>jumpFocus(focusIdx+1);
+
+/* ================= quiz mode ================= */
+const quizEl=document.getElementById("quiz");
+const JPNUM=["一","二","三","四","五","六","七","八","九","十"];
+let qOrder=[],qPos=0,qScore=0;
+function startQuiz(){
+  qOrder=shuffle([...Array(CARDS.length).keys()]).slice(0,10);
+  qPos=0;qScore=0;
+  document.getElementById("result").classList.remove("show");
+  nextQuestion();
+}
+function nextQuestion(){
+  if(mode!=="quiz")return; // never let a stale callback open the quiz in another mode
+  if(quizCard){scene.remove(quizCard);quizCard=null;}
+  if(qPos>=qOrder.length){showResult();return;}
+  const idx=qOrder[qPos];
+  document.getElementById("q-no").textContent="第"+JPNUM[qPos]+"問";
+  document.getElementById("q-score").textContent="正解 "+qScore;
+  document.getElementById("q-text").textContent="このカードの「正位置」の意味は？";
+  document.getElementById("q-fb").innerHTML="";
+  document.getElementById("q-next").style.visibility="hidden";
+  // choices: correct + 3 distractors
+  const others=shuffle([...Array(CARDS.length).keys()].filter(i=>i!==idx)).slice(0,3);
+  const opts=shuffle([idx,...others]);
+  const box=document.getElementById("q-choices");box.innerHTML="";
+  opts.forEach(o=>{
+    const b=document.createElement("button");
+    b.className="choice";b.textContent=CARDS[o].up;
+    b.onclick=()=>answer(o===idx,b,idx);
+    box.appendChild(b);
+  });
+  // card appears: rise from below showing back, then flip
+  quizCard=stageCard(idx);
+  quizCard.position.set(0,-4,8.4);quizCard.rotation.y=Math.PI;
+  busy=true;
+  moveTo(quizCard,{x:0,y:0.5,z:8.4},{x:0,y:Math.PI,z:0},0.5,()=>{
+    tween(quizCard.rotation,{y:0},0.55,easeInOut,()=>{
+      busy=false;quizEl.classList.add("open");
+    });
+  });
+}
+function answer(correct,btn,idx){
+  document.querySelectorAll(".choice").forEach(b=>{
+    b.disabled=true;
+    if(b.textContent===CARDS[idx].up)b.classList.add("correct");
+  });
+  const fb=document.getElementById("q-fb");
+  if(correct){qScore++;register(idx);fb.innerHTML=`<b>正解！</b> ${CARDS[idx].name}のキーワードは「${CARDS[idx].keys.join("・")}」。`;}
+  else{btn.classList.add("wrong");fb.innerHTML=`<b>残念…</b> ${CARDS[idx].name}（${CARDS[idx].en}）の正位置は「${CARDS[idx].keys.join("・")}」を表します。`;}
+  document.getElementById("q-score").textContent="正解 "+qScore;
+  document.getElementById("q-next").style.visibility="visible";
+}
+document.getElementById("q-next").onclick=()=>{qPos++;quizEl.classList.remove("open");
+  if(quizCard){tween(quizCard.position,{y:5.5},0.4,easeInOut,()=>nextQuestion());}else nextQuestion();};
+function showResult(){
+  quizEl.classList.remove("open");
+  const r=document.getElementById("result");
+  const rank=qScore>=9?"大アルカナ・マスター":qScore>=7?"一人前の占い師":qScore>=4?"占い師見習い":"星の旅人";
+  const msg=qScore>=9?"22枚の声がほぼ聞こえています。三枚引きで実践してみましょう。"
+    :qScore>=7?"あと少しで完璧。間違えた札を図鑑で確かめると定着します。"
+    :qScore>=4?"よい調子です。キーワード（例：塔＝衝撃、星＝希望）から覚えるのが近道。"
+    :"まずは図鑑モードで、好きな札を3枚だけ覚えるところから始めましょう。";
+  document.getElementById("r-rank").textContent="― "+rank+" ―";
+  document.getElementById("r-score").textContent=`十問中 ${qScore} 問正解`;
+  document.getElementById("r-msg").textContent=msg;
+  r.classList.add("show");
+}
+document.getElementById("r-retry").onclick=()=>{document.getElementById("result").classList.remove("show");switchMode("quiz");};
+document.getElementById("r-learn").onclick=()=>{document.getElementById("result").classList.remove("show");switchMode("learn");};
+
+/* ================= spread / fortune mode ================= */
+const SLOTS3=[{x:-2.7,label:"過去"},{x:0,label:"現在"},{x:2.7,label:"未来"}];
+const SLOTS1=[{x:0,label:"今日の一枚"}];
+let currentSlots=SLOTS3,spreadCount=3,spreadTheme="総合運",spreadQuestion="";
+let spreadDeckIdx=[],drawn=0,flippedCount=0;
+const askEl=document.getElementById("ask");
+
+document.querySelectorAll("#theme-chips .chip").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("#theme-chips .chip").forEach(x=>x.classList.remove("active"));
+  b.classList.add("active");spreadTheme=b.dataset.t;
+});
+document.querySelectorAll(".spreadpick").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(".spreadpick").forEach(x=>x.classList.remove("active"));
+  b.classList.add("active");spreadCount=+b.dataset.n;
+});
+document.getElementById("ask-go").onclick=()=>{
+  spreadQuestion=document.getElementById("ask-q").value.trim();
+  askEl.classList.remove("show");
+  beginSpread();
+};
+
+function showAsk(){
+  clearSpread();
+  document.getElementById("sp-list").innerHTML="";
+  document.getElementById("sp-ai").innerHTML="";
+  document.getElementById("sp-summary").style.display="none";
+  document.getElementById("sp-again").style.display="none";
+  const ab=document.getElementById("sp-aibtn");
+  ab.style.display="none";ab.disabled=false;ab.textContent="詳しい鑑定を聞く ✦";
+  document.getElementById("spreadinfo").classList.remove("open");
+  setHint("");
+  askEl.classList.add("show");
+}
+function beginSpread(){
+  currentSlots=spreadCount===3?SLOTS3:SLOTS1;
+  spreadDeckIdx=shuffle([...Array(CARDS.length).keys()]);
+  drawn=0;flippedCount=0;
+  // deck pile (3 stacked card backs — built from card groups so the back face renders toward camera)
+  deckPile=new THREE.Group();
+  for(let i=0;i<3;i++){
+    const b=makeCard(0);
+    b.rotation.y=Math.PI; // show back
+    b.position.z=-i*0.04;b.position.y=i*0.03;
+    deckPile.add(b);
+  }
+  deckPile.position.set(0,-0.45,8.2);
+  deckPile.scale.setScalar(0.75);
+  scene.add(deckPile);
+  setHint(spreadCount===3?"質問を心に留めて、山札をタップ（3枚引きます）":"質問を心に留めて、山札をタップ（1枚引きます）");
+}
+function clearSpread(){
+  if(deckPile){scene.remove(deckPile);deckPile=null;}
+  spreadCards.forEach(c=>scene.remove(c.obj));
+  spreadCards=[];
+}
+function spreadTap(e){
+  // tap deck to draw (generous hit area around the pile)
+  if(deckPile&&drawn<spreadCount){
+    if(pickGroup(e,deckPile)||nearDeck(e)){
+      drawOne();return;
+    }
+  }
+  // tap drawn card to flip
+  const objs=spreadCards.filter(c=>!c.flipped).map(c=>c.obj);
+  if(objs.length){
+    const hit=pickSmart(e,objs,0.6);
+    if(hit){
+      const sc=spreadCards.find(c=>c.obj===hit);
+      if(sc)flipSpread(sc);
+    }
+  }
+}
+function nearDeck(e){
+  deckPile.getWorldPosition(_pv);
+  const dCam=_pv.distanceTo(camera.position);
+  _pv.project(camera);
+  const sx=(_pv.x+1)/2*innerWidth, sy=(-_pv.y+1)/2*innerHeight;
+  const pxPerUnit=innerHeight/(2*Math.tan(camera.fov*Math.PI/360)*dCam);
+  const r=CARD_H*deckPile.scale.x*pxPerUnit*0.85+24;
+  return Math.hypot(e.clientX-sx,e.clientY-sy)<r;
+}
+function pickGroup(e,grp){
+  ptr.x=(e.clientX/innerWidth)*2-1;ptr.y=-(e.clientY/innerHeight)*2+1;
+  ray.setFromCamera(ptr,camera);
+  return ray.intersectObject(grp,true).length>0;
+}
+/* card positions adapt to screen width so nothing goes off-screen */
+function spreadLayout(){
+  const dist=camera.position.z-8.2;
+  const hh=Math.tan(camera.fov*Math.PI/360)*dist;
+  const hw=hh*camera.aspect;
+  const scale=Math.max(0.55,Math.min(1,hw/3.4));
+  const gap=Math.min(2.7,Math.max(0.35,hw-0.78*scale));
+  return{scale,gap};
+}
+function drawOne(){
+  if(drawn>=spreadCount)return;
+  const idx=spreadDeckIdx.pop();
+  const reversed=Math.random()<0.38;
+  const lay=spreadLayout();
+  const xPos=(drawn-(spreadCount-1)/2)*lay.gap;
+  const c=stageCard(idx);
+  c.position.copy(deckPile.position);
+  c.rotation.y=Math.PI; // back
+  c.scale.setScalar(0.75);
+  tween(c.scale,{x:lay.scale,y:lay.scale,z:lay.scale},0.5,easeInOut);
+  const yT=document.getElementById("spreadinfo").classList.contains("open")?1.15:0.55;
+  moveTo(c,{x:xPos,y:yT,z:8.2+drawn*0.03},{x:0,y:Math.PI,z:0},0.55);
+  spreadCards.push({obj:c,idx,reversed,flipped:false,slot:drawn});
+  drawn++;
+  if(drawn===spreadCount){
+    tween(deckPile.position,{y:-4.5},0.5,easeInOut,()=>{if(deckPile){scene.remove(deckPile);deckPile=null;}});
+    setHint("カードをタップしてめくりましょう");
+  }else{
+    setHint(`残り ${spreadCount-drawn} 枚。山札をタップ`);
+  }
+}
+function flipSpread(sc){
+  if(sc.flipped)return; // each card flips independently — no global lock
+  sc.flipped=true;flippedCount++;
+  const zRot=sc.reversed?Math.PI:0;
+  tween(sc.obj.rotation,{y:0,z:zRot},0.6,easeInOut,()=>{
+    register(sc.idx);addSpreadReading(sc);
+    if(flippedCount===spreadCount)finishSpread();
+  });
+}
+function addSpreadReading(sc){
+  const c=CARDS[sc.idx];
+  const list=document.getElementById("sp-list");
+  const div=document.createElement("div");div.className="sp-card";
+  const ori=sc.reversed?'<span class="ori">逆位置</span>':'<span class="ori up">正位置</span>';
+  div.innerHTML=`<div class="pos">${currentSlots[sc.slot].label}</div>
+    <div class="nm">${c.name} ${ori}</div>
+    <p>${sc.reversed?c.rev:c.up}</p>`;
+  list.appendChild(div);
+  const sp=document.getElementById("spreadinfo");
+  if(!sp.classList.contains("open")){
+    // lift all cards so the bottom panel doesn't cover them
+    spreadCards.forEach(s=>tween(s.obj.position,{y:1.15},0.5,easeInOut));
+  }
+  sp.classList.add("open");
+}
+function finishSpread(){
+  const s=document.getElementById("sp-summary");
+  s.style.display="block";
+  s.innerHTML=spreadCount===3
+    ?`<b>読み方のコツ：</b>3枚を一つの物語としてつなげます。「過去」が原因、「現在」がいま向き合うテーマ、「未来」がこのまま進んだ場合の流れ。逆位置は「その力が弱まっている・裏目に出ている」と読むのが基本です。`
+    :`<b>読み方のコツ：</b>一枚引きは「今日一日のテーマ」。カードのキーワードを、朝の行動指針として一つだけ心に留めるのがおすすめです。`;
+  document.getElementById("sp-aibtn").style.display="inline-block";
+  document.getElementById("sp-again").style.display="inline-block";
+  addJournalEntry();
+  setHint("");
+}
+document.getElementById("sp-again").onclick=showAsk;
+
+/* ---------- AI fortune reading ---------- */
+document.getElementById("sp-aibtn").onclick=aiReading;
+let aiHistory=[];
+function esc(t){return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function fmtReading(t){
+  return esc(t).split(/\n+/).map(line=>{
+    const m=line.match(/^【(.+?)】\s*(.*)$/);
+    if(m)return `<div class="pos" style="margin-top:10px">${m[1]}</div>`+(m[2]?`<p>${m[2]}</p>`:"");
+    return line?`<p>${line}</p>`:"";
+  }).join("");
+}
+async function callClaude(messages,retry=1){
+  try{
+    const res=await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({model:"claude-sonnet-4-6",max_tokens:1000,messages})
+    });
+    const data=await res.json();
+    if(data.error)throw new Error(data.error.message||JSON.stringify(data.error));
+    const text=(data.content||[]).filter(b=>b.type==="text").map(b=>b.text).join("\n").trim();
+    if(!text)throw new Error("応答が空でした");
+    return text;
+  }catch(e){
+    if(retry>0){
+      await new Promise(r=>setTimeout(r,1500));
+      return callClaude(messages,retry-1);
+    }
+    throw e;
+  }
+}
+async function aiReading(){
+  const btn=document.getElementById("sp-aibtn");
+  const out=document.getElementById("sp-ai");
+  btn.disabled=true;btn.textContent="星に問いかけています…";
+  const cardsDesc=spreadCards.map(c=>
+    `${currentSlots[c.slot].label}：${CARDS[c.idx].name}（${c.reversed?"逆位置":"正位置"}／キーワード：${CARDS[c.idx].keys.join("・")}／基本の意味：${c.reversed?CARDS[c.idx].rev:CARDS[c.idx].up}）`
+  ).join("\n");
+  const structure=spreadCount===3
+    ?"【過去】【現在】【未来】【三枚が語る物語】【開運アドバイス】の5つの見出し"
+    :"【カードからのメッセージ】【今日の過ごし方】【開運アドバイス】の3つの見出し";
+  const len=spreadCount===3?"600〜750":"350〜450";
+  const prompt=`あなたは経験豊かで洞察力のある、温かいタロット占い師です。以下の相談について、本格的で読み応えのある鑑定を日本語で書いてください。
+
+相談テーマ：${spreadTheme}
+相談者の質問：${spreadQuestion||"（特になし。テーマ全般について占ってください）"}
+引かれたカード：
+${cardsDesc}
+
+条件：
+- ${structure}で構成する。見出しは【】で囲み、必ず行頭に置く
+- 各カードについて、その札の象徴やイメージ（絵柄・伝統的な解釈など）に触れながら、正逆と位置の意味を相談内容に具体的に結びつける
+- 表面的な一般論で終わらせず、「もし今〜という状況なら」「例えば〜してみると」のように相談者の状況に一歩踏み込んだ読みを示す
+- 三枚引きの場合は、三枚のつながりを一つの流れ・物語として読み解くパートを厚めに書く
+- 最後は今日から実行できる具体的な行動を一つ提案し、前向きに締める
+- 全体で${len}字程度。親しみやすく、しかし深みのある占い師の口調
+- 医療・法律・投資についての断定的な助言はしない
+- 挨拶や前置きは不要。鑑定本文のみを出力する`;
+  aiHistory=[{role:"user",content:prompt}];
+  try{
+    const text=await callClaude(aiHistory);
+    aiHistory.push({role:"assistant",content:text});
+    if(currentEntry){currentEntry.reading=text;saveJournal();}
+    out.innerHTML=`<div class="sp-card"><div class="pos">✦ 鑑定 ✦</div>${fmtReading(text)}<div class="ai-note">※この鑑定はAIが生成した娯楽コンテンツです</div></div>
+      <div class="fqrow"><input id="sp-fq" type="text" maxlength="100" placeholder="鑑定について質問できます（例：気をつける時期は？）"><button class="btn" id="sp-fqbtn">聞く</button></div>`;
+    document.getElementById("sp-fqbtn").onclick=followUp;
+    document.getElementById("sp-fq").addEventListener("keydown",e=>{if(e.key==="Enter")followUp();});
+    btn.style.display="none";
+  }catch(err){
+    // fallback: build a reading from the cards' base meanings so the user still gets a full 鑑定
+    out.innerHTML=`<div class="sp-card"><div class="pos">✦ 鑑定（簡易版） ✦</div>${localReading()}
+      <div class="ai-note">※通信がうまくいかなかったため、カードの基本解釈から自動生成した簡易鑑定を表示しています。<br>エラー詳細: ${esc(err.message||String(err))}</div></div>`;
+    btn.disabled=false;btn.textContent="AI鑑定をもう一度試す ✦";
+  }
+}
+function localReading(){
+  const posRole={"過去":"これまでの流れの背景","現在":"いま向き合っているテーマ","未来":"このまま進んだ場合の流れ","今日の一枚":"今日一日のテーマ"};
+  const ordered=spreadCards.slice().sort((a,b)=>a.slot-b.slot);
+  let html="";
+  ordered.forEach(c=>{
+    const cd=CARDS[c.idx];
+    const label=currentSlots[c.slot].label;
+    html+=`<div class="pos" style="margin-top:10px">${label}：${cd.name}（${c.reversed?"逆位置":"正位置"}）</div>
+      <p>${c.reversed?cd.rev:cd.up} ${spreadTheme}のテーマにおいては、「${cd.keys.join("・")}」というキーワードを${posRole[label]||"手がかり"}として読み解きましょう。${c.reversed?"逆位置なので、この力が弱まっていたり裏目に出ていたりしないか振り返ってみてください。":""}</p>`;
+  });
+  if(ordered.length===3){
+    const k=i=>CARDS[ordered[i].idx].name;
+    html+=`<div class="pos" style="margin-top:10px">三枚が語る物語</div>
+      <p>「${k(0)}」が示す流れから始まり、いま「${k(1)}」のテーマと向き合い、その先に「${k(2)}」の示す景色が待っている——3枚を一続きの物語として眺めると、${spreadQuestion?`「${esc(spreadQuestion)}」への`:""}ヒントが見えてきます。現在のカードが示す姿勢を大切にすることが、未来のカードを良い形で迎える鍵です。</p>`;
+  }
+  return html;
+}
+async function followUp(){
+  const inp=document.getElementById("sp-fq");
+  const q=inp.value.trim();if(!q)return;
+  const btn=document.getElementById("sp-fqbtn");
+  btn.disabled=true;btn.textContent="…";
+  const out=document.getElementById("sp-ai");
+  aiHistory.push({role:"user",content:`相談者からの追加の質問です。先ほど引いたカードの解釈を踏まえて、占い師として200〜350字で具体的に答えてください。見出しは不要です。\n追加の質問：${q}`});
+  try{
+    const text=await callClaude(aiHistory);
+    aiHistory.push({role:"assistant",content:text});
+    if(currentEntry){currentEntry.reading+=`\n\n【追加の質問】${q}\n${text}`;saveJournal();}
+    const div=document.createElement("div");div.className="sp-card";
+    div.innerHTML=`<div class="pos">Q. ${esc(q)}</div>${fmtReading(text)}`;
+    out.insertBefore(div,out.querySelector(".fqrow"));
+    inp.value="";
+  }catch(e){
+    aiHistory.pop();
+    showToast("星の声が届きませんでした。もう一度どうぞ");
+  }
+  btn.disabled=false;btn.textContent="聞く";
+}
+
+/* ================= mode switching ================= */
+const hintEl=document.getElementById("hint");
+function setHint(t){hintEl.textContent=t;hintEl.style.opacity=t?".75":"0";}
+function switchMode(m){
+  if(busy&&mode==="learn"&&focused){/* allow */}
+  mode=m;
+  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.mode===m));
+  // teardown
+  panel.classList.remove("open");
+  quizEl.classList.remove("open");
+  document.getElementById("spreadinfo").classList.remove("open");
+  document.getElementById("result").classList.remove("show");
+  document.getElementById("journal").classList.remove("open");
+  askEl.classList.remove("show");
+  if(focusObj){scene.remove(focusObj);ringCards[focusIdx].visible=true;focusObj=null;focused=false;}
+  if(quizCard){scene.remove(quizCard);quizCard=null;}
+  clearSpread();
+  tweens.length=0; // cancel pending animations (and their queued callbacks)
+  busy=false;
+  if(m==="learn"){
+    ring.visible=true;ringSpin=ringVel;
+    setHint("影のカードをタップしてめくると、図鑑に登録されます");
+  }else if(m==="quiz"){
+    ring.visible=false;ringSpin=0;
+    setHint("");startQuiz();
+  }else if(m==="spread"){
+    ring.visible=false;ringSpin=0;
+    showAsk();
+  }else{ // journal
+    ring.visible=true;ringSpin=ringVel;
+    setHint("");
+    renderJournal();
+    document.getElementById("journal").classList.add("open");
+  }
+}
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>switchMode(b.dataset.mode));
+
+/* ================= utils & loop ================= */
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+let prev=performance.now();
+const reduceMotion=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function loop(now){
+  const dt=Math.min(0.05,(now-prev)/1000);prev=now;
+  if(!reduceMotion)ring.rotation.y+=ringSpin;
+  // gentle float for spread cards
+  if(mode==="spread"&&!reduceMotion){
+    spreadCards.forEach((c,i)=>{if(!busy)c.obj.position.y+=Math.sin(now/900+i*2)*0.0006;});
+  }
+  stepTweens(dt);
+  renderer.render(scene,camera);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+loadSave();
+</script>
+</body>
+</html>
